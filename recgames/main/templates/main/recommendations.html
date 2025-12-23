@@ -1,0 +1,745 @@
+{% extends 'main/layout.html' %}
+
+{% block content %}
+<div class="container">
+    <div class="recommendations-header">
+        <h1>Персональные рекомендации</h1>
+        <p class="lead">Выберите теги, которые должны быть в игре, и теги, которые нужно исключить</p>
+    </div>
+
+    <div class="recommendations-main">
+        <div class="tags-selection">
+            <div class="tags-section">
+                <h3>📌 Теги, которые ДОЛЖНЫ быть в игре</h3>
+                <p class="section-description">Выберите теги, которые обязательно должны присутствовать</p>
+                <div class="tags-container" id="include-tags-container">
+                    {% for tag in all_tags %}
+                    <button class="tag-btn" data-tag="{{ tag.name }}" data-type="include">
+                        {{ tag.name }}
+                    </button>
+                    {% empty %}
+                    <p class="no-tags-message">Теги не найдены. Добавьте теги через админку.</p>
+                    {% endfor %}
+                </div>
+                <div class="selected-tags" id="selected-include-tags">
+                    <span class="selected-label">Выбрано: </span>
+                    <span id="include-tags-count">0</span>
+                </div>
+            </div>
+            
+            <div class="tags-section">
+                <h3>🚫 Теги, которые нужно ИСКЛЮЧИТЬ</h3>
+                <p class="section-description">Выберите теги, которые не должны присутствовать</p>
+                <div class="tags-container" id="exclude-tags-container">
+                    {% for tag in all_tags %}
+                    <button class="tag-btn" data-tag="{{ tag.name }}" data-type="exclude">
+                        {{ tag.name }}
+                    </button>
+                    {% empty %}
+                    <p class="no-tags-message">Теги не найдены. Добавьте теги через админку.</p>
+                    {% endfor %}
+                </div>
+                <div class="selected-tags" id="selected-exclude-tags">
+                    <span class="selected-label">Выбрано: </span>
+                    <span id="exclude-tags-count">0</span>
+                </div>
+            </div>
+            
+            <div class="actions-section">
+                <button id="clear-all-btn" class="secondary-btn">
+                    🗑️ Очистить все
+                </button>
+                <button id="get-recommendations-btn" class="primary-btn" disabled>
+                    🔍 Получить рекомендации
+                </button>
+            </div>
+        </div>
+        <div class="results-section">
+            <div class="results-header">
+                <h3>🎮 Рекомендованные игры</h3>
+                <div class="results-info">
+                    <span id="results-count">0 игр найдено</span>
+                    <span id="loading-indicator" style="display: none;">⏳ Загрузка...</span>
+                </div>
+            </div>
+            
+            <div class="results-container" id="results-container">
+                <div class="no-results-placeholder">
+                    <div class="placeholder-icon">✨</div>
+                    <p>Выберите теги и нажмите "Получить рекомендации"</p>
+                    <p class="placeholder-tip">Чем больше тегов вы выберете, тем точнее будут рекомендации</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 30px 20px;
+}
+
+/* Заголовок */
+.recommendations-header {
+    text-align: center;
+    margin-bottom: 40px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.recommendations-header h1 {
+    font-size: 2.5rem;
+    color: #333;
+    margin-bottom: 15px;
+    font-weight: 600;
+}
+
+.lead {
+    font-size: 1.2rem;
+    color: #666;
+    line-height: 1.6;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+/* Основной контент */
+.recommendations-main {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    gap: 30px;
+    min-height: 600px;
+}
+
+/* Левая панель - выбор тегов */
+.tags-selection {
+    background: white;
+    border-radius: 12px;
+    padding: 25px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+}
+
+.tags-section {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.tags-section h3 {
+    font-size: 1.3rem;
+    color: #333;
+    margin: 0;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.section-description {
+    color: #666;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    margin: 0;
+}
+
+.tags-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+    padding: 10px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+    min-height: 60px;
+}
+
+.no-tags-message {
+    color: #888;
+    font-style: italic;
+    text-align: center;
+    width: 100%;
+    padding: 20px;
+}
+
+.tag-btn {
+    padding: 8px 15px;
+    background: white;
+    border: 2px solid #e0e0e0;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    color: #555;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.tag-btn:hover {
+    border-color: #2f3b8b;
+    color: #2f3b8b;
+    transform: translateY(-1px);
+}
+
+.tag-btn.selected.include {
+    background: #2f3b8b;
+    border-color: #2f3b8b;
+    color: white;
+}
+
+.tag-btn.selected.exclude {
+    background: #e74c3c;
+    border-color: #e74c3c;
+    color: white;
+}
+
+.selected-tags {
+    padding: 10px 15px;
+    background: #f0f7ff;
+    border-radius: 8px;
+    border: 1px dashed #3498db;
+    font-size: 0.9rem;
+    color: #3498db;
+}
+
+.selected-label {
+    font-weight: 500;
+}
+
+/* Кнопки действий */
+.actions-section {
+    display: flex;
+    gap: 15px;
+    margin-top: auto;
+}
+
+.primary-btn {
+    flex: 1;
+    background: #2f3b8b;
+    color: white;
+    border: none;
+    padding: 15px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.primary-btn:hover:not(:disabled) {
+    background: #252f6b;
+}
+
+.primary-btn:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.secondary-btn {
+    background: #6c757d;
+    color: white;
+    border: none;
+    padding: 15px 20px;
+    border-radius: 8px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.secondary-btn:hover {
+    background: #545b62;
+}
+
+/* Правая панель - результаты */
+.results-section {
+    background: white;
+    border-radius: 12px;
+    padding: 25px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+}
+
+.results-header {
+    margin-bottom: 25px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.results-header h3 {
+    font-size: 1.5rem;
+    color: #333;
+    margin: 0 0 10px 0;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.results-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #666;
+    font-size: 0.95rem;
+}
+
+.results-container {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 400px;
+}
+
+.no-results-placeholder {
+    text-align: center;
+    padding: 60px 20px;
+    color: #666;
+}
+
+.placeholder-icon {
+    font-size: 48px;
+    margin-bottom: 20px;
+    opacity: 0.5;
+}
+
+.placeholder-tip {
+    font-size: 0.9rem;
+    color: #888;
+    margin-top: 10px;
+    font-style: italic;
+}
+
+/* Карточки игр в результатах */
+.game-result-card {
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+    background: white;
+    border-radius: 10px;
+    border: 1px solid #e0e0e0;
+    margin-bottom: 15px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    text-decoration: none;
+    color: inherit;
+}
+
+.game-result-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    border-color: #2f3b8b;
+}
+
+.game-result-image {
+    width: 150px;
+    height: 200px;
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.game-result-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.game-result-info {
+    flex: 1;
+}
+
+.game-result-title {
+    font-size: 1.3rem;
+    color: #333;
+    margin: 0 0 10px 0;
+    font-weight: 600;
+}
+
+.game-result-meta {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+
+.game-result-genre,
+.game-result-year,
+.game-result-rating {
+    background: #f0f0f0;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    color: #666;
+}
+
+.game-result-rating {
+    background: #fff8e1;
+    color: #ff9800;
+    font-weight: 600;
+}
+
+.game-result-price {
+    color: #2ecc71;
+    font-weight: bold;
+    font-size: 1.1rem;
+    margin-bottom: 10px;
+}
+
+.game-result-developer {
+    color: #666;
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+    font-style: italic;
+}
+
+.game-result-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 10px;
+}
+
+.result-tag {
+    background: #e8f4fd;
+    color: #3498db;
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+}
+
+/* Состояние загрузки */
+.loading-state {
+    text-align: center;
+    padding: 40px;
+    color: #666;
+}
+
+.loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid #f0f0f0;
+    border-top: 4px solid #2f3b8b;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 20px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Адаптивность */
+@media (max-width: 1024px) {
+    .recommendations-main {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    
+    .tags-container {
+        max-height: 150px;
+    }
+}
+
+@media (max-width: 768px) {
+    .container {
+        padding: 20px 15px;
+    }
+    
+    .recommendations-header h1 {
+        font-size: 2rem;
+    }
+    
+    .lead {
+        font-size: 1.1rem;
+    }
+    
+    .tags-selection,
+    .results-section {
+        padding: 20px;
+    }
+    
+    .actions-section {
+        flex-direction: column;
+    }
+    
+    .game-result-card {
+        flex-direction: column;
+    }
+    
+    .game-result-image {
+        width: 100%;
+        height: 200px;
+    }
+}
+
+@media (max-width: 480px) {
+    .recommendations-header h1 {
+        font-size: 1.8rem;
+    }
+    
+    .tags-section h3 {
+        font-size: 1.1rem;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const includeTagsContainer = document.getElementById('include-tags-container');
+    const excludeTagsContainer = document.getElementById('exclude-tags-container');
+    const includeTagsCount = document.getElementById('include-tags-count');
+    const excludeTagsCount = document.getElementById('exclude-tags-count');
+    const clearAllBtn = document.getElementById('clear-all-btn');
+    const getRecommendationsBtn = document.getElementById('get-recommendations-btn');
+    const resultsContainer = document.getElementById('results-container');
+    const resultsCount = document.getElementById('results-count');
+    const loadingIndicator = document.getElementById('loading-indicator');
+    
+    let selectedIncludeTags = new Set();
+    let selectedExcludeTags = new Set();
+    
+    // Инициализация тегов
+    function initTags() {
+        const allTagButtons = document.querySelectorAll('.tag-btn');
+        
+        allTagButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const tag = this.getAttribute('data-tag');
+                const type = this.getAttribute('data-type');
+                
+                if (type === 'include') {
+                    toggleTag(selectedIncludeTags, tag, this, includeTagsCount, 'include');
+                    // Если тег есть в исключениях, убираем его оттуда
+                    if (selectedExcludeTags.has(tag)) {
+                        removeTagFromExclude(tag);
+                    }
+                } else {
+                    toggleTag(selectedExcludeTags, tag, this, excludeTagsCount, 'exclude');
+                    // Если тег есть в включаемых, убираем его оттуда
+                    if (selectedIncludeTags.has(tag)) {
+                        removeTagFromInclude(tag);
+                    }
+                }
+                
+                updateGetRecommendationsButton();
+            });
+        });
+    }
+    
+    // Переключение тега
+    function toggleTag(tagSet, tag, button, counterElement, type) {
+        if (tagSet.has(tag)) {
+            tagSet.delete(tag);
+            button.classList.remove('selected', type);
+        } else {
+            tagSet.add(tag);
+            button.classList.add('selected', type);
+        }
+        
+        counterElement.textContent = tagSet.size;
+    }
+    
+    // Удаление тега из включаемых
+    function removeTagFromInclude(tag) {
+        selectedIncludeTags.delete(tag);
+        includeTagsCount.textContent = selectedIncludeTags.size;
+        const button = document.querySelector(`.tag-btn[data-tag="${tag}"][data-type="include"]`);
+        if (button) button.classList.remove('selected', 'include');
+    }
+    
+    // Удаление тега из исключаемых
+    function removeTagFromExclude(tag) {
+        selectedExcludeTags.delete(tag);
+        excludeTagsCount.textContent = selectedExcludeTags.size;
+        const button = document.querySelector(`.tag-btn[data-tag="${tag}"][data-type="exclude"]`);
+        if (button) button.classList.remove('selected', 'exclude');
+    }
+    
+    // Обновление состояния кнопки получения рекомендаций
+    function updateGetRecommendationsButton() {
+        if (selectedIncludeTags.size === 0 && selectedExcludeTags.size === 0) {
+            getRecommendationsBtn.disabled = true;
+            getRecommendationsBtn.textContent = '🔍 Получить рекомендации';
+        } else {
+            getRecommendationsBtn.disabled = false;
+            getRecommendationsBtn.textContent = '🔍 Получить рекомендации';
+        }
+    }
+    
+    // Очистка всех выбранных тегов
+    clearAllBtn.addEventListener('click', function() {
+        selectedIncludeTags.clear();
+        selectedExcludeTags.clear();
+        
+        // Сбрасываем визуальное состояние всех кнопок
+        document.querySelectorAll('.tag-btn.selected').forEach(button => {
+            button.classList.remove('selected', 'include', 'exclude');
+        });
+        
+        includeTagsCount.textContent = '0';
+        excludeTagsCount.textContent = '0';
+        
+        updateGetRecommendationsButton();
+        showPlaceholder();
+    });
+    
+    // Получение рекомендаций
+    getRecommendationsBtn.addEventListener('click', function() {
+        if (selectedIncludeTags.size === 0 && selectedExcludeTags.size === 0) {
+            return;
+        }
+        
+        showLoading();
+        
+        const data = {
+            include_tags: Array.from(selectedIncludeTags),
+            exclude_tags: Array.from(selectedExcludeTags)
+        };
+        
+        fetch('/recommendations/get/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displayResults(data.games);
+                resultsCount.textContent = `${data.count} ${getWordForm(data.count, ['игра', 'игры', 'игр'])} найдено`;
+            } else {
+                showError(data.error || 'Произошла ошибка');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showError('Ошибка при загрузке данных');
+        })
+        .finally(() => {
+            hideLoading();
+        });
+    });
+    
+    // Получение CSRF токена
+    function getCSRFToken() {
+        const cookieValue = document.cookie
+            .split('; ')
+            .find(row => row.startsWith('csrftoken='))
+            ?.split('=')[1];
+        return cookieValue || '';
+    }
+    
+    // Функция для склонения слов
+    function getWordForm(number, forms) {
+        const cases = [2, 0, 1, 1, 1, 2];
+        return forms[(number % 100 > 4 && number % 100 < 20) ? 2 : cases[(number % 10 < 5) ? number % 10 : 5]];
+    }
+    
+    // Показать состояние загрузки
+    function showLoading() {
+        resultsContainer.innerHTML = `
+            <div class="loading-state">
+                <div class="loading-spinner"></div>
+                <p>Ищем подходящие игры...</p>
+            </div>
+        `;
+        loadingIndicator.style.display = 'inline';
+        getRecommendationsBtn.disabled = true;
+        getRecommendationsBtn.textContent = '⏳ Обработка...';
+    }
+    
+    // Скрыть состояние загрузки
+    function hideLoading() {
+        loadingIndicator.style.display = 'none';
+        getRecommendationsBtn.disabled = false;
+        getRecommendationsBtn.textContent = '🔍 Получить рекомендации';
+    }
+    
+    // Показать результаты
+    function displayResults(games) {
+        if (games.length === 0) {
+            resultsContainer.innerHTML = `
+                <div class="no-results-placeholder">
+                    <div class="placeholder-icon">😕</div>
+                    <p>По выбранным тегам игры не найдены</p>
+                    <p class="placeholder-tip">Попробуйте изменить критерии поиска</p>
+                </div>
+            `;
+            return;
+        }
+        
+        let html = '';
+        games.forEach(game => {
+            html += `
+                <a href="/game/${game.id}/" class="game-result-card">
+                    <div class="game-result-image">
+                        <img src="${game.game_image}" alt="${game.title}" loading="lazy">
+                    </div>
+                    <div class="game-result-info">
+                        <h4 class="game-result-title">${game.title}</h4>
+                        <div class="game-result-meta">
+                            <span class="game-result-genre">${game.genres}</span>
+                            <span class="game-result-year">${game.release_year}</span>
+                            <span class="game-result-rating">★ ${game.rating}/10</span>
+                        </div>
+                        <div class="game-result-price">${game.price} ₽</div>
+                        <div class="game-result-developer">${game.developer}</div>
+                        ${game.tags.length > 0 ? `
+                        <div class="game-result-tags">
+                            ${game.tags.map(tag => `<span class="result-tag">${tag}</span>`).join('')}
+                        </div>
+                        ` : ''}
+                    </div>
+                </a>
+            `;
+        });
+        
+        resultsContainer.innerHTML = html;
+    }
+    
+    // Показать ошибку
+    function showError(message) {
+        resultsContainer.innerHTML = `
+            <div class="no-results-placeholder">
+                <div class="placeholder-icon">⚠️</div>
+                <p>${message}</p>
+                <button onclick="location.reload()" class="secondary-btn" style="margin-top: 20px;">
+                    ⟳ Обновить страницу
+                </button>
+            </div>
+        `;
+        resultsCount.textContent = '0 игр найдено';
+    }
+    
+    // Показать плейсхолдер
+    function showPlaceholder() {
+        resultsContainer.innerHTML = `
+            <div class="no-results-placeholder">
+                <div class="placeholder-icon">✨</div>
+                <p>Выберите теги и нажмите "Получить рекомендации"</p>
+                <p class="placeholder-tip">Чем больше тегов вы выберете, тем точнее будут рекомендации</p>
+            </div>
+        `;
+        resultsCount.textContent = '0 игр найдено';
+    }
+    
+    // Инициализация
+    initTags();
+    updateGetRecommendationsButton();
+});
+</script>
+{% endblock %}
